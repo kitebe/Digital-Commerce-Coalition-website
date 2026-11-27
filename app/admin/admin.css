@@ -2348,3 +2348,81 @@ body.cms-body * { box-sizing: border-box; }
 .cms-mailing-table th, .cms-mailing-table td { padding: 16px 24px; border-bottom: 1px solid #e2e8f0; }
 .cms-mailing-table th { color: #64748b; font-size: 12px; }
 .cms-mailing-table td:first-child { overflow-wrap: anywhere; }
+
+/* Report details mirror the public About section, with inline editing. */
+.cms-live-report-page {
+  padding: 0;
+}
+.cms-live-report-page > .cms-live-pub-card-section {
+  padding: 60px 48px;
+}
+.cms-live-report-about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 80px);
+  padding: clamp(48px, 6vw, 96px) 48px;
+  background: #fffbfb;
+  color: #cd234f;
+}
+.cms-live-report-about-heading,
+.cms-live-report-about-copy {
+  min-width: 0;
+}
+.cms-live-report-about .cms-live-about-heading {
+  font-size: clamp(38px, 3.5vw, 64px);
+}
+.cms-live-report-about .cms-live-report-body-input {
+  min-height: 300px;
+  padding: 8px;
+  border: 1px dashed transparent;
+  border-radius: 8px;
+  outline: 0;
+  font-family: "Fira Sans", Arial, sans-serif;
+  font-size: 20px;
+  line-height: 1.7;
+}
+.cms-live-report-about-copy > small {
+  display: block;
+  padding: 8px;
+  color: #77636a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.cms-live-report-about .cms-live-about-eyebrow:focus-visible,
+.cms-live-report-about .cms-live-about-heading:focus-visible,
+.cms-live-report-about .cms-live-report-body-input:focus-visible {
+  outline: 2px solid #cd234f;
+  outline-offset: 2px;
+}
+@media (max-width: 1100px) {
+  .cms-live-report-about {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .cms-live-report-about .cms-live-about-heading {
+    height: 2.5em;
+  }
+}
+@media (max-width: 640px) {
+  .cms-live-report-page > .cms-live-pub-card-section,
+  .cms-live-report-about {
+    padding: 36px 20px;
+  }
+}
+
+.cms-live-report-body-input p {
+  margin: 0 0 1em;
+}
+.cms-live-report-body-input p:last-child {
+  margin-bottom: 0;
+}
+.cms-live-report-body-input:has(> p:only-child > br:only-child)::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: rgba(205, 35, 79, 0.5);
+  pointer-events: none;
+}
+.cms-live-report-body-input:hover {
+  border-color: rgba(205, 35, 79, 0.35);
+}

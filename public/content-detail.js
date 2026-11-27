@@ -34,7 +34,9 @@ if (!selectedContentItem) {
   setContentText("#content-detail-date", selectedContentItem.date);
   setContentText("#content-detail-source", isPress ? selectedContentItem.publication : "Digital Commerce Coalition");
   setContentText("#content-detail-back-label", isPress ? "All press" : "All reports");
-  setContentText("#content-detail-about-title", isPress ? "Coverage details" : "About this report");
+  setContentText("#content-detail-about-title", isPress ? "Coverage details" : selectedContentItem.aboutHeading ?? "About this report");
+
+  setContentText("#content-detail-about-eyebrow", isPress ? "From the Coalition" : selectedContentItem.aboutEyebrow ?? "From the Coalition");
 
   const back = document.querySelector("#content-detail-back");
   if (back) back.href = isPress ? "/press" : "/reports";
@@ -44,7 +46,10 @@ if (!selectedContentItem) {
   const itemDescription = selectedContentItem.description ||
     (isPress ? `${selectedContentItem.publication} featured the Digital Commerce Coalition in this article.` : "");
   if (description) description.innerHTML = itemDescription;
-  if (body) body.innerHTML = itemDescription;
+  const itemBody = isPress ? itemDescription : String(selectedContentItem.body || "");
+  if (body) body.innerHTML = itemBody;
+  const about = document.querySelector("#content-detail-about");
+  if (about) about.hidden = !itemBody.trim();
 
   const media = document.querySelector("#content-detail-media");
   const image = document.querySelector("#content-detail-image");

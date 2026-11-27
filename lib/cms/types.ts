@@ -83,6 +83,9 @@ export type Report = EditorialWorkflow & {
   date: string;
   title: string;
   description: string;
+  body?: string;
+  aboutEyebrow?: string;
+  aboutHeading?: string;
   coverImage: string;
   pdf: string | null;
 };

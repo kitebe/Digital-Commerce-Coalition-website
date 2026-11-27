@@ -190,11 +190,14 @@ const configs: Record<CmsCollection, CollectionConfig> = {
     label: "Reports", singular: "report", titleKey: "title", titleLabel: "Report title", description: "Coalition reports and downloadable reviews.",
     fields: [
       { key: "title", label: "Title" }, { key: "type", label: "Report type", group: "sidebar" },
-      { key: "date", label: "Published date", kind: "date", group: "sidebar" }, { key: "description", label: "Description", kind: "textarea" },
+      { key: "date", label: "Published date", kind: "date", group: "sidebar" }, { key: "description", label: "Subheading", kind: "textarea", help: "Shown below the title and on report cards." },
+      { key: "aboutEyebrow", label: "About section eyebrow", help: "Defaults to From the Coalition." },
+      { key: "aboutHeading", label: "About section heading", help: "Defaults to About this report. You can rename it to About this project." },
+      { key: "body", label: "About this report", kind: "textarea", help: "Separate report details. HTML supported. Leave empty to hide this section." },
       { key: "coverImage", label: "Cover image", kind: "asset", group: "media", accept: "image/*" },
       { key: "pdf", label: "PDF", kind: "asset", group: "media", accept: "application/pdf" },
     ],
-    create: (position) => ({ ...newWorkflow(), title: "Untitled report", slug: `untitled-report-${position + 1}`, type: "Coalition report", date: getTodayDate(), description: "", coverImage: "", pdf: null, previousSlugs: [] }),
+    create: (position) => ({ ...newWorkflow(), title: "Untitled report", slug: `untitled-report-${position + 1}`, type: "Coalition report", date: getTodayDate(), description: "", aboutEyebrow: "From the Coalition", aboutHeading: "About this report", body: "", coverImage: "", pdf: null, previousSlugs: [] }),
   },
   pressCoverage: {
     label: "Press", singular: "press item", titleKey: "title", titleLabel: "Press headline", description: "External media coverage and announcements.",
@@ -1356,6 +1359,33 @@ function VisualPublicationEditor({
   );
 }
 
+function ReportAboutBodyEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const editor = useEditor({
+    extensions: [StarterKit],
+    content: value,
+    immediatelyRender: false,
+    editorProps: {
+      attributes: {
+        class: "cms-live-report-body-input",
+        role: "textbox",
+        "aria-label": "About this report",
+        "aria-multiline": "true",
+        "aria-describedby": "report-about-help",
+        "data-placeholder": "Write about this report or project…",
+      },
+    },
+    onUpdate: ({ editor: current }) => onChange(current.isEmpty ? "" : current.getHTML()),
+  });
+
+  useEffect(() => {
+    if (editor && editor.getHTML() !== value && !(editor.isEmpty && !value)) {
+      editor.commands.setContent(value, { emitUpdate: false });
+    }
+  }, [editor, value]);
+
+  return <EditorContent editor={editor} />;
+}
+
 function VisualReportEditor({
   draft,
   updateDraft,
@@ -1372,7 +1402,7 @@ function VisualReportEditor({
   const coverSrc = draft.coverImage ? String(draft.coverImage).replace(/^\.\//, "/") : "";
 
   return (
-    <div className="cms-live-publication-page">
+    <div className="cms-live-publication-page cms-live-report-page">
       <section className="cms-live-pub-card-section">
         <div className="cms-live-pub-card-container">
           <figure className="cms-live-pub-card-image">
@@ -1444,7 +1474,8 @@ function VisualReportEditor({
 
             <textarea
               className="cms-live-pub-card-desc"
-              placeholder="Report description..."
+              aria-label="Subheading"
+              placeholder="Report subheading..."
               value={String(draft.description || "")}
               onChange={(e) => updateDraft("description", e.target.value)}
               rows={4}
@@ -1471,6 +1502,35 @@ function VisualReportEditor({
               </label>
             </div>
           </div>
+        </div>
+      </section>
+      <section className="cms-live-report-about" aria-label="Report about section">
+        <div className="cms-live-report-about-heading">
+          <input
+            className="cms-live-about-eyebrow"
+            aria-label="About section eyebrow"
+            value={String(draft.aboutEyebrow ?? "From the Coalition")}
+            onChange={(event) => updateDraft("aboutEyebrow", event.target.value)}
+            placeholder="From the Coalition"
+          />
+          {fieldErrors.aboutEyebrow ? <small className="cms-field-error">{fieldErrors.aboutEyebrow}</small> : null}
+          <textarea
+            className="cms-live-about-heading"
+            aria-label="About section heading"
+            value={String(draft.aboutHeading ?? "About this report")}
+            onChange={(event) => updateDraft("aboutHeading", event.target.value)}
+            placeholder="About this report"
+            rows={3}
+          />
+          {fieldErrors.aboutHeading ? <small className="cms-field-error">{fieldErrors.aboutHeading}</small> : null}
+        </div>
+        <div className="cms-live-report-about-copy">
+          <ReportAboutBodyEditor
+            value={String(draft.body || "")}
+            onChange={(value) => updateDraft("body", value)}
+          />
+          <small id="report-about-help">Add the report or project details here. Leave empty to hide this section on the website.</small>
+          {fieldErrors.body ? <small className="cms-field-error">{fieldErrors.body}</small> : null}
         </div>
       </section>
     </div>

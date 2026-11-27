@@ -526,6 +526,10 @@
   background: var(--white);
 }
 
+.publication-about[hidden] {
+  display: none;
+}
+
 .publication-about h2 {
   max-width: 560px;
   margin-top: 20px;

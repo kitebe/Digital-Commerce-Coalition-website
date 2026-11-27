@@ -98,7 +98,8 @@ export const entrySchemas = {
   }),
   reports: workflowSchema.extend({
     slug: commonSlug.or(z.literal("")), type: shortString.optional(), date: exactDate.or(z.literal("")).optional(), title: shortString,
-    description: safeString.optional(), coverImage: assetString.optional(), pdf: safeString.nullable().optional(),
+    aboutEyebrow: shortString.optional(), aboutHeading: shortString.optional(),
+    description: safeString.optional(), body: safeString.optional(), coverImage: assetString.optional(), pdf: safeString.nullable().optional(),
   }),
   members: workflowSchema.extend({ name: shortString, logo: assetString, logoAlt: shortString }),
 } satisfies Record<CmsCollection, z.ZodType>;
