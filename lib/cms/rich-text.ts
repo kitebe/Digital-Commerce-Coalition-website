@@ -58,11 +58,16 @@ const renderNode = (node: RichTextNode): string => {
   return children;
 };
 
+const stripEmptyOrCorruptedHtml = (html: string): string =>
+  /^(?:<p>(?:\s|<br\s*\/?>|\[object Object\])*<\/p>|\[object Object\])*$/i.test(html.trim())
+    ? ""
+    : html;
+
 export const cmsRichTextToHtml = (value: unknown): string => {
-  if (typeof value === "string") return value.trim() === "[object Object]" ? "" : value;
-  if (Array.isArray(value)) return value.map((item) => cmsRichTextToHtml(item)).join("");
+  if (typeof value === "string") return stripEmptyOrCorruptedHtml(value);
+  if (Array.isArray(value)) return stripEmptyOrCorruptedHtml(value.map((item) => cmsRichTextToHtml(item)).join(""));
   if (!value || typeof value !== "object") return "";
-  return renderNode(value as RichTextNode);
+  return stripEmptyOrCorruptedHtml(renderNode(value as RichTextNode));
 };
 
 const normalizePlainText = (value: string) =>

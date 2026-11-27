@@ -34,22 +34,26 @@ if (!selectedContentItem) {
   setContentText("#content-detail-date", selectedContentItem.date);
   setContentText("#content-detail-source", isPress ? selectedContentItem.publication : "Digital Commerce Coalition");
   setContentText("#content-detail-back-label", isPress ? "All press" : "All reports");
-  setContentText("#content-detail-about-title", isPress ? "Coverage details" : selectedContentItem.aboutHeading ?? "About this report");
+  setContentText("#content-detail-about-title", selectedContentItem.aboutHeading ?? (isPress ? "Coverage details" : "About this report"));
 
-  setContentText("#content-detail-about-eyebrow", isPress ? "From the Coalition" : selectedContentItem.aboutEyebrow ?? "From the Coalition");
+  setContentText("#content-detail-about-eyebrow", selectedContentItem.aboutEyebrow ?? "From the Coalition");
 
   const back = document.querySelector("#content-detail-back");
   if (back) back.href = isPress ? "/press" : "/reports";
 
   const description = document.querySelector("#content-detail-description");
   const body = document.querySelector("#content-detail-body");
-  const itemDescription = selectedContentItem.description ||
-    (isPress ? `${selectedContentItem.publication} featured the Digital Commerce Coalition in this article.` : "");
-  if (description) description.innerHTML = itemDescription;
-  const itemBody = isPress ? itemDescription : String(selectedContentItem.body || "");
-  if (body) body.innerHTML = itemBody;
+  if (isPress) {
+    setContentText("#content-detail-description", selectedContentItem.description ??
+      `${selectedContentItem.publication} featured the Digital Commerce Coalition in this article.`);
+  } else if (description) {
+    description.innerHTML = selectedContentItem.description || "";
+  }
+  if (body) body.innerHTML = selectedContentItem.body || "";
   const about = document.querySelector("#content-detail-about");
-  if (about) about.hidden = !itemBody.trim();
+  if (about) {
+    about.hidden = !body?.textContent.trim() && !body?.querySelector("img, iframe, video, audio, hr");
+  }
 
   const media = document.querySelector("#content-detail-media");
   const image = document.querySelector("#content-detail-image");

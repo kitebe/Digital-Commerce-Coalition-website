@@ -89,10 +89,13 @@ export const entrySchemas = {
   }),
   pressCoverage: workflowSchema.extend({
     slug: commonSlug.or(z.literal("")), publication: shortString, date: exactDate.or(z.literal("")), title: shortString, url: safeString,
+    description: safeString.optional(), body: safeString.optional(),
+    aboutEyebrow: shortString.optional(), aboutHeading: shortString.optional(),
   }),
   publications: workflowSchema.extend({
     slug: commonSlug.or(z.literal("")), type: shortString.optional(), date: exactDate.or(z.literal("")).optional(),
     title: shortString, shortTitle: shortString.optional(), description: safeString.optional(), body: safeString.optional(),
+    aboutEyebrow: shortString.optional(), aboutHeading: shortString.optional(),
     coverImage: assetString.optional(), accent: z.enum(["cyan", "lavender", "violet"]).optional(),
     pdf: safeString.nullable().optional(), pages: shortString.nullable().optional(), themes: stringList.optional(),
   }),

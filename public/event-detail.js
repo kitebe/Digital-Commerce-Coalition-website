@@ -40,9 +40,9 @@ if (selectedDccEvent) {
   setText("#event-detail-status", selectedDccEvent.status);
   setText("#event-detail-title", selectedDccEvent.title);
   setText("#event-detail-summary", selectedDccEvent.summary);
-  setText("#event-detail-about-eyebrow", selectedDccEvent.aboutEyebrow || "About the event");
-  setText("#event-detail-about-heading", selectedDccEvent.aboutHeading || "Bringing shared priorities into focus.");
-  setText("#event-detail-topics-heading", selectedDccEvent.topicsHeading || "What the conversation explores");
+  setText("#event-detail-about-eyebrow", selectedDccEvent.aboutEyebrow ?? "About the event");
+  setText("#event-detail-about-heading", selectedDccEvent.aboutHeading ?? "Bringing shared priorities into focus.");
+  setText("#event-detail-topics-heading", selectedDccEvent.topicsHeading ?? "What the conversation explores");
   setText("#event-detail-date", eventDate);
   setText("#event-detail-location", selectedDccEvent.location);
   const description = document.querySelector("#event-detail-description");
@@ -58,7 +58,10 @@ if (selectedDccEvent) {
   }
 
   const topicList = document.querySelector("#event-detail-topics");
-  selectedDccEvent.topics?.forEach((topic) => {
+  const topics = selectedDccEvent.topics || [];
+  const topicSection = topicList?.closest(".event-topics");
+  if (topicSection) topicSection.hidden = topics.length === 0;
+  topics.forEach((topic) => {
     const item = document.createElement("li");
     item.textContent = topic;
     topicList?.append(item);

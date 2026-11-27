@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Metadata } from "next";
 import { readCmsContent } from "../lib/cms/store";
-import { mergeCmsBlogIntro } from "../lib/cms/rich-text";
+import { cmsRichTextToHtml, mergeCmsBlogIntro } from "../lib/cms/rich-text";
 import type { CmsCollection, CmsContent, CmsEntry } from "../lib/cms/types";
 
 export type PageDefinition = {
@@ -311,19 +311,24 @@ const toPublicItem = (collection: CmsCollection, item: CmsEntry) => {
     const event = item as CmsContent["events"][number];
     const match = event.eventDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     const date = match ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))) : null;
+    const bodyHtml = normalizePublicAssetPaths(cmsRichTextToHtml(event.body));
     return {
       ...publicItem,
       day: date ? String(date.getUTCDate()) : "",
       month: date ? new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" }).format(date) : "",
       year: date ? String(date.getUTCFullYear()) : "",
       href: `/events/${encodeURIComponent(event.slug)}`,
-      bodyHtml: normalizePublicAssetPaths(String(event.body || "")),
-      description: String(event.body || "").replace(/<[^>]+>/g, ""),
+      bodyHtml,
+      description: bodyHtml.replace(/<[^>]+>/g, ""),
     };
   }
   if (collection === "publications") {
     const publication = item as CmsContent["publications"][number];
-    return { ...publicItem, date: formatMonthDate(publication.date), bodyHtml: normalizePublicAssetPaths(publication.body) };
+    return {
+      ...publicItem,
+      date: formatMonthDate(publication.date),
+      bodyHtml: normalizePublicAssetPaths(cmsRichTextToHtml(publication.body)),
+    };
   }
   if (collection === "reports") {
     return {
@@ -331,6 +336,7 @@ const toPublicItem = (collection: CmsCollection, item: CmsEntry) => {
       slug: getCmsEntrySlug(item),
       contentKind: "report",
       date: formatMonthDate(String((publicItem as { date?: string }).date || "")),
+      body: normalizePublicAssetPaths(cmsRichTextToHtml((item as { body?: unknown }).body)),
     };
   }
   if (collection === "pressCoverage") {
@@ -339,6 +345,7 @@ const toPublicItem = (collection: CmsCollection, item: CmsEntry) => {
       slug: getCmsEntrySlug(item),
       contentKind: "press",
       date: formatExactDate(String((publicItem as { date?: string }).date || "")),
+      body: normalizePublicAssetPaths(cmsRichTextToHtml((item as { body?: unknown }).body)),
     };
   }
   return publicItem;

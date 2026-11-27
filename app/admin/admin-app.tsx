@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { CmsMailingList } from "./mailing-list";
 import { EditorContent, useEditor } from "@tiptap/react";
@@ -124,10 +124,25 @@ const getTodayDate = () => {
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value || "";
   return `${part("year")}-${part("month")}-${part("day")}`;
 };
+const mergePublicationThemesIntoBody = (body: unknown, themes: unknown): string => {
+  const bodyHtml = cmsRichTextToHtml(body);
+  const list = Array.isArray(themes)
+    ? themes.map((item) => String(item ?? "").trim()).filter(Boolean)
+    : [];
+  if (!list.length) return bodyHtml;
+  const listHtml = `<ul>${list.map((item) => `<li><p>${escapeEditorHtml(item)}</p></li>`).join("")}</ul>`;
+  return bodyHtml ? `${bodyHtml}${listHtml}` : listHtml;
+};
+
 const migrateDates = (next: EditorItem, collection: CmsCollection) => {
   if (collection === "blogPosts") {
     next.body = mergeCmsBlogIntro(next.intro, next.body);
     delete next.intro;
+  } else if (collection === "publications") {
+    next.body = mergePublicationThemesIntoBody(next.body, next.themes);
+    next.themes = [];
+  } else if (collection === "events" || collection === "reports" || collection === "pressCoverage") {
+    next.body = cmsRichTextToHtml(next.body);
   }
   if ((collection === "reports" || collection === "pressCoverage") && !next.slug) {
     next.slug = slugify(String(next.title || "untitled"));
@@ -177,9 +192,10 @@ const configs: Record<CmsCollection, CollectionConfig> = {
     fields: [
       { key: "title", label: "Title" }, { key: "shortTitle", label: "Short title" },
       { key: "type", label: "Publication type", group: "sidebar" }, { key: "date", label: "Published date", kind: "date", group: "sidebar" },
-      { key: "pages", label: "Length", group: "sidebar" }, { key: "description", label: "Card description", kind: "textarea" },
-      { key: "body", label: "Publication details", kind: "textarea" },
-      { key: "themes", label: "Themes", kind: "repeater" },
+      { key: "pages", label: "Length", group: "sidebar" }, { key: "description", label: "Summary", kind: "textarea", help: "Shown below the publication title and on cards." },
+      { key: "aboutEyebrow", label: "About section eyebrow", help: "Defaults to In this publication." },
+      { key: "aboutHeading", label: "About section heading", help: "Defaults to A practical perspective." },
+      { key: "body", label: "Publication details", kind: "textarea", help: "Add paragraphs or bullet points for this section. Leave empty to hide." },
       { key: "coverImage", label: "Cover image", kind: "asset", group: "media", accept: "image/*" },
       { key: "accent", label: "Cover accent", kind: "select", group: "media", options: ["cyan", "lavender", "violet"] },
       { key: "pdf", label: "PDF", kind: "asset", group: "media", accept: "application/pdf" },
@@ -204,8 +220,12 @@ const configs: Record<CmsCollection, CollectionConfig> = {
     fields: [
       { key: "title", label: "Headline" }, { key: "publication", label: "Publication", group: "sidebar" },
       { key: "date", label: "Published date", kind: "date", group: "sidebar" }, { key: "url", label: "Article URL", kind: "url" },
+      { key: "description", label: "Summary", kind: "textarea", help: "Shown below the headline." },
+      { key: "aboutEyebrow", label: "About section eyebrow" },
+      { key: "aboutHeading", label: "About section heading" },
+      { key: "body", label: "Coverage details", kind: "textarea", help: "Leave empty to hide this section." },
     ],
-    create: (position) => ({ ...newWorkflow(), title: "Untitled press item", slug: `untitled-press-item-${position + 1}`, publication: "", date: getTodayDate(), url: "https://", previousSlugs: [] }),
+    create: (position) => ({ ...newWorkflow(), title: "Untitled press item", slug: `untitled-press-item-${position + 1}`, publication: "", date: getTodayDate(), url: "https://", description: "", body: "", previousSlugs: [] }),
   },
   members: {
     label: "Members", singular: "member", titleKey: "name", titleLabel: "Organisation name", description: "Organisations shown in the homepage Members section.",
@@ -569,7 +589,7 @@ function AdminAppContent({ configured, authenticated, initialContent, loginError
             <header className="cms-editor-header">
               <div className="cms-editor-heading"><button className="cms-back-button" onClick={() => void closeEditor()} aria-label={`Back to ${activeConfig?.label}`}>←</button><div className="cms-editor-title-area"><p><button onClick={() => void closeEditor()}>{activeConfig?.label}</button><span>/</span>{isNew ? "New" : "Edit"}</p><label className={`cms-editor-title-field${fieldErrors[titleKey] ? " has-error" : ""}`}><span>{activeConfig?.titleLabel}</span><input value={String(draft[titleKey] || "")} placeholder={`Add ${activeConfig?.titleLabel.toLowerCase()}`} onChange={(event) => updateDraft(titleKey, event.target.value)} />{fieldErrors[titleKey] ? <small className="cms-field-error">{fieldErrors[titleKey]}</small> : null}</label></div></div>
               <div className="cms-editor-header-actions">
-                {activeCollection === "blogPosts" || activeCollection === "events" || activeCollection === "publications" || activeCollection === "reports" ? (
+                {activeCollection === "blogPosts" || activeCollection === "events" || activeCollection === "publications" || activeCollection === "reports" || activeCollection === "pressCoverage" ? (
                   <div className="cms-view-mode-toggle">
                     <button type="button" className={viewMode === "visual" ? "is-active" : ""} onClick={() => setViewMode("visual")}>Live Visual</button>
                     <button type="button" className={viewMode === "form" ? "is-active" : ""} onClick={() => setViewMode("form")}>Form</button>
@@ -667,6 +687,8 @@ function AdminAppContent({ configured, authenticated, initialContent, loginError
                 uploadingField={uploadingField}
                 fieldErrors={fieldErrors}
               />
+            ) : activeCollection === "pressCoverage" && viewMode === "visual" ? (
+              <VisualPressEditor draft={draft} updateDraft={updateDraft} fieldErrors={fieldErrors} />
             ) : (
               <div className="cms-editor-layout">
                 <div className="cms-editor-content">
@@ -1244,7 +1266,7 @@ function VisualPublicationEditor({
   const coverSrc = draft.coverImage ? String(draft.coverImage).replace(/^\.\//, "/") : "";
 
   return (
-    <div className={`cms-live-publication-page is-${draft.accent || "lavender"}`}>
+    <div className={`cms-live-publication-page cms-live-report-page is-${draft.accent || "lavender"}`}>
       <section className="cms-live-pub-card-section">
         <div className="cms-live-pub-card-container">
           <figure className="cms-live-pub-card-image">
@@ -1354,12 +1376,22 @@ function VisualPublicationEditor({
           </div>
         </div>
       </section>
-
+      <VisualAboutSection
+        draft={draft}
+        updateDraft={updateDraft}
+        fieldErrors={fieldErrors}
+        regionLabel="Publication about section"
+        defaultEyebrow="In this publication"
+        defaultHeading="A practical perspective"
+        bodyLabel="Publication details"
+        help="Add paragraphs or bullet points to show this section. Leave empty to hide it."
+      />
     </div>
   );
 }
 
-function ReportAboutBodyEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function AboutBodyEditor({ value, onChange, label, helpId }: { value: string; onChange: (value: string) => void; label: string; helpId: string }) {
+  const [, setToolbarRevision] = useState(0);
   const editor = useEditor({
     extensions: [StarterKit],
     content: value,
@@ -1368,13 +1400,14 @@ function ReportAboutBodyEditor({ value, onChange }: { value: string; onChange: (
       attributes: {
         class: "cms-live-report-body-input",
         role: "textbox",
-        "aria-label": "About this report",
+        "aria-label": label,
         "aria-multiline": "true",
-        "aria-describedby": "report-about-help",
-        "data-placeholder": "Write about this report or project…",
+        "aria-describedby": helpId,
+        "data-placeholder": "Write details or add bullet points…",
       },
     },
     onUpdate: ({ editor: current }) => onChange(current.isEmpty ? "" : current.getHTML()),
+    onSelectionUpdate: () => setToolbarRevision((revision) => revision + 1),
   });
 
   useEffect(() => {
@@ -1383,7 +1416,39 @@ function ReportAboutBodyEditor({ value, onChange }: { value: string; onChange: (
     }
   }, [editor, value]);
 
-  return <EditorContent editor={editor} />;
+  return (
+    <div className="cms-live-about-editor">
+      {editor ? (
+        <div className="cms-live-about-toolbar" role="toolbar" aria-label={`${label} formatting`}>
+          <button
+            type="button"
+            className={editor.isActive("bold") ? "is-active" : ""}
+            aria-label="Bold"
+            onClick={() => editor.chain().focus().toggleBold().run()}
+          >
+            <strong>B</strong>
+          </button>
+          <button
+            type="button"
+            className={editor.isActive("italic") ? "is-active" : ""}
+            aria-label="Italic"
+            onClick={() => editor.chain().focus().toggleItalic().run()}
+          >
+            <em>I</em>
+          </button>
+          <button
+            type="button"
+            className={editor.isActive("bulletList") ? "is-active" : ""}
+            aria-label="Bullet list"
+            onClick={() => editor.chain().focus().toggleBulletList().run()}
+          >
+            ◆ Bullet list
+          </button>
+        </div>
+      ) : null}
+      <EditorContent editor={editor} />
+    </div>
+  );
 }
 
 function VisualReportEditor({
@@ -1504,41 +1569,118 @@ function VisualReportEditor({
           </div>
         </div>
       </section>
-      <section className="cms-live-report-about" aria-label="Report about section">
-        <div className="cms-live-report-about-heading">
-          <input
-            className="cms-live-about-eyebrow"
-            aria-label="About section eyebrow"
-            value={String(draft.aboutEyebrow ?? "From the Coalition")}
-            onChange={(event) => updateDraft("aboutEyebrow", event.target.value)}
-            placeholder="From the Coalition"
-          />
-          {fieldErrors.aboutEyebrow ? <small className="cms-field-error">{fieldErrors.aboutEyebrow}</small> : null}
+      <VisualAboutSection
+        draft={draft}
+        updateDraft={updateDraft}
+        fieldErrors={fieldErrors}
+        regionLabel="Report about section"
+        defaultEyebrow="From the Coalition"
+        defaultHeading="About this report"
+        bodyLabel="About this report"
+        help="Leave empty to hide this section."
+      />
+    </div>
+  );
+}
+
+function VisualAboutSection({
+  draft, updateDraft, fieldErrors, regionLabel, defaultEyebrow, defaultHeading, bodyLabel, help, children,
+}: {
+  draft: EditorItem;
+  updateDraft: (key: string, value: unknown) => void;
+  fieldErrors: Record<string, string>;
+  regionLabel: string;
+  defaultEyebrow: string;
+  defaultHeading: string;
+  bodyLabel: string;
+  help: string;
+  children?: ReactNode;
+}) {
+  const helpId = useId();
+  return (
+    <section className="cms-live-report-about" aria-label={regionLabel}>
+      <div className="cms-live-report-about-heading">
+        <input
+          className="cms-live-about-eyebrow"
+          aria-label="About section eyebrow"
+          value={String(draft.aboutEyebrow ?? defaultEyebrow)}
+          onChange={(event) => updateDraft("aboutEyebrow", event.target.value)}
+          placeholder={defaultEyebrow}
+        />
+        {fieldErrors.aboutEyebrow ? <small className="cms-field-error">{fieldErrors.aboutEyebrow}</small> : null}
+        <textarea
+          className="cms-live-about-heading"
+          aria-label="About section heading"
+          value={String(draft.aboutHeading ?? defaultHeading)}
+          onChange={(event) => updateDraft("aboutHeading", event.target.value)}
+          placeholder={defaultHeading}
+          rows={3}
+        />
+        {fieldErrors.aboutHeading ? <small className="cms-field-error">{fieldErrors.aboutHeading}</small> : null}
+      </div>
+      <div className="cms-live-report-about-copy">
+        <AboutBodyEditor
+          label={bodyLabel}
+          helpId={helpId}
+          value={cmsRichTextToHtml(draft.body)}
+          onChange={(value) => updateDraft("body", value)}
+        />
+        <small id={helpId}>{help}</small>
+        {fieldErrors.body ? <small className="cms-field-error">{fieldErrors.body}</small> : null}
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function VisualPressEditor({ draft, updateDraft, fieldErrors }: {
+  draft: EditorItem;
+  updateDraft: (key: string, value: unknown) => void;
+  fieldErrors: Record<string, string>;
+}) {
+  return (
+    <div className="cms-live-publication-page cms-live-report-page">
+      <section className="cms-live-pub-card-section" aria-label="Press headline and summary">
+        <div className="cms-live-pub-card-container cms-live-pub-card-content">
           <textarea
-            className="cms-live-about-heading"
-            aria-label="About section heading"
-            value={String(draft.aboutHeading ?? "About this report")}
-            onChange={(event) => updateDraft("aboutHeading", event.target.value)}
-            placeholder="About this report"
+            className="cms-live-pub-card-title"
+            aria-label="Headline"
+            value={String(draft.title || "")}
+            onChange={(event) => updateDraft("title", event.target.value)}
+            rows={2}
+          />
+          <textarea
+            className="cms-live-pub-card-desc"
+            aria-label="Summary"
+            placeholder={`${draft.publication || "The publication"} featured the Digital Commerce Coalition in this article.`}
+            value={String(draft.description ?? (draft.publication ? `${draft.publication} featured the Digital Commerce Coalition in this article.` : ""))}
+            onChange={(event) => updateDraft("description", event.target.value)}
             rows={3}
           />
-          {fieldErrors.aboutHeading ? <small className="cms-field-error">{fieldErrors.aboutHeading}</small> : null}
-        </div>
-        <div className="cms-live-report-about-copy">
-          <ReportAboutBodyEditor
-            value={String(draft.body || "")}
-            onChange={(value) => updateDraft("body", value)}
-          />
-          <small id="report-about-help">Add the report or project details here. Leave empty to hide this section on the website.</small>
-          {fieldErrors.body ? <small className="cms-field-error">{fieldErrors.body}</small> : null}
+          {configs.pressCoverage.fields.filter((field) => ["publication", "date", "url"].includes(field.key)).map((field) => (
+            <CmsField key={field.key} field={field} value={draft[field.key]} error={fieldErrors[field.key]}
+              uploading={false} onChange={(value) => updateDraft(field.key, value)} onUpload={async () => undefined} />
+          ))}
         </div>
       </section>
+      <VisualAboutSection
+        draft={draft}
+        updateDraft={updateDraft}
+        fieldErrors={fieldErrors}
+        regionLabel="Coverage details section"
+        defaultEyebrow="From the Coalition"
+        defaultHeading="Coverage details"
+        bodyLabel="Coverage details"
+        help="Leave empty to hide this section."
+      />
     </div>
   );
 }
 
 const extractText = (val: any): string => {
-  if (typeof val === "string") return val;
+  if (typeof val === "string") {
+    return /^(?:<p>(?:\s|<br\s*\/?>|\[object Object\])*<\/p>|\[object Object\])*$/i.test(val.trim()) ? "" : val;
+  }
   if (Array.isArray(val)) return val.join("\n");
   if (val && typeof val === "object") {
     if (val.text) return val.text;
@@ -1548,12 +1690,28 @@ const extractText = (val: any): string => {
   return val == null ? "" : String(val);
 };
 
+function CmsRepeater({ value, onChange }: { value: unknown; onChange: (value: string[]) => void }) {
+  const valueText = extractText(value);
+  const parse = (text: string) => text.split("\n").map((line) => line.trim()).filter(Boolean);
+  const [text, setText] = useState(valueText);
+
+  useEffect(() => {
+    setText((current) => parse(current).join("\n") === valueText ? current : valueText);
+  }, [valueText]);
+
+  return <textarea rows={5} value={text} onChange={(event) => {
+    const next = event.target.value;
+    setText(next);
+    onChange(parse(next));
+  }} />;
+}
+
 function CmsField({ field, value, error, uploading, onChange, onUpload }: { field: Field; value: unknown; error?: string; uploading: boolean; onChange: (value: unknown) => void; onUpload: (file: File) => Promise<string | undefined> }) {
   const stringValue = extractText(value);
   return (
     <label className={`cms-field cms-field-${field.kind || "text"}${error ? " has-error" : ""}`}>
       <span>{field.label}</span>{field.help ? <small>{field.help}</small> : null}
-      {field.kind === "textarea" || field.kind === "repeater" ? <textarea rows={field.kind === "repeater" ? 5 : 4} value={stringValue} onChange={(event) => onChange(field.kind === "repeater" ? event.target.value.split("\n").map((line) => line.trim()).filter(Boolean) : event.target.value)} /> : field.kind === "select" ? <select value={stringValue} onChange={(event) => onChange(event.target.value)}>{field.options?.map((option) => <option key={option} value={option}>{option.charAt(0).toUpperCase() + option.slice(1)}</option>)}</select> : field.kind === "asset" ? <div className="cms-asset-field"><label className="cms-upload-button">{uploading ? "Uploading…" : stringValue ? "Replace" : "Upload"}<input type="file" accept={field.accept} disabled={uploading} onChange={(event) => { const file = event.target.files?.[0]; if (file) void onUpload(file); event.target.value = ""; }} /></label>{stringValue ? <button type="button" className="cms-remove-asset" onClick={() => onChange(field.key === "pdf" ? null : "")}>Remove</button> : null}{stringValue && field.accept?.includes("image") ? <img className="cms-asset-preview" src={stringValue.replace(/^\.\//, "/")} alt="" /> : null}</div> : <input type={field.kind === "date" ? "date" : field.kind === "month" ? "month" : field.kind === "url" ? "url" : "text"} value={stringValue} onChange={(event) => onChange(event.target.value)} />}
+      {field.kind === "repeater" ? <CmsRepeater value={value} onChange={onChange} /> : field.kind === "textarea" ? <textarea rows={4} value={stringValue} onChange={(event) => onChange(event.target.value)} /> : field.kind === "select" ? <select value={stringValue} onChange={(event) => onChange(event.target.value)}>{field.options?.map((option) => <option key={option} value={option}>{option.charAt(0).toUpperCase() + option.slice(1)}</option>)}</select> : field.kind === "asset" ? <div className="cms-asset-field"><label className="cms-upload-button">{uploading ? "Uploading…" : stringValue ? "Replace" : "Upload"}<input type="file" accept={field.accept} disabled={uploading} onChange={(event) => { const file = event.target.files?.[0]; if (file) void onUpload(file); event.target.value = ""; }} /></label>{stringValue ? <button type="button" className="cms-remove-asset" onClick={() => onChange(field.key === "pdf" ? null : "")}>Remove</button> : null}{stringValue && field.accept?.includes("image") ? <img className="cms-asset-preview" src={stringValue.replace(/^\.\//, "/")} alt="" /> : null}</div> : <input type={field.kind === "date" ? "date" : field.kind === "month" ? "month" : field.kind === "url" ? "url" : "text"} value={stringValue} onChange={(event) => onChange(event.target.value)} />}
       {error ? <small className="cms-field-error">{error}</small> : null}
     </label>
   );

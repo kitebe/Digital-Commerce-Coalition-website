@@ -2368,18 +2368,95 @@ body.cms-body * { box-sizing: border-box; }
 .cms-live-report-about-copy {
   min-width: 0;
 }
+.cms-live-report-about .cms-live-about-eyebrow,
+.cms-live-report-about .cms-live-about-heading {
+  border-color: rgba(205, 35, 79, 0.22);
+}
+.cms-live-report-about .cms-live-about-eyebrow:hover,
+.cms-live-report-about .cms-live-about-eyebrow:focus,
+.cms-live-report-about .cms-live-about-heading:hover,
+.cms-live-report-about .cms-live-about-heading:focus {
+  border-color: rgba(205, 35, 79, 0.55);
+  background: rgba(255, 255, 255, 0.7);
+}
 .cms-live-report-about .cms-live-about-heading {
   font-size: clamp(38px, 3.5vw, 64px);
 }
+.cms-live-about-editor {
+  border: 1px dashed rgba(205, 35, 79, 0.25);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.6);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.cms-live-about-editor:hover,
+.cms-live-about-editor:focus-within {
+  border-color: rgba(205, 35, 79, 0.55);
+  background: rgba(255, 255, 255, 0.9);
+}
+.cms-live-about-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(205, 35, 79, 0.14);
+}
+.cms-live-about-toolbar button {
+  padding: 5px 10px;
+  border: 1px solid rgba(205, 35, 79, 0.24);
+  border-radius: 6px;
+  background: #fff;
+  color: #cd234f;
+  font-family: "Fira Sans", Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cms-live-about-toolbar button.is-active {
+  background: #cd234f;
+  border-color: #cd234f;
+  color: #fff;
+}
 .cms-live-report-about .cms-live-report-body-input {
-  min-height: 300px;
-  padding: 8px;
-  border: 1px dashed transparent;
-  border-radius: 8px;
+  min-height: 180px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 0 0 10px 10px;
+  background: transparent;
   outline: 0;
   font-family: "Fira Sans", Arial, sans-serif;
-  font-size: 20px;
-  line-height: 1.7;
+  font-size: 18px;
+  line-height: 1.65;
+}
+.cms-live-report-body-input ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(205, 35, 79, 0.28);
+}
+.cms-live-report-body-input p + ul {
+  margin-top: 20px;
+}
+.cms-live-report-body-input li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  color: #cd234f;
+  font-size: 15px;
+  font-weight: 700;
+  border-bottom: 1px solid rgba(205, 35, 79, 0.28);
+}
+.cms-live-report-body-input li::before {
+  flex: 0 0 auto;
+  width: 8px;
+  aspect-ratio: 1;
+  background: #cd234f;
+  content: "";
+  transform: rotate(45deg);
+}
+.cms-live-report-body-input li > p {
+  margin: 0;
+  flex: 1;
 }
 .cms-live-report-about-copy > small {
   display: block;

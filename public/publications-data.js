@@ -120,22 +120,33 @@ const renderPublicationDetail = () => {
   const pages = document.querySelector("#publication-detail-pages");
   const themes = document.querySelector("#publication-detail-themes");
   const body = document.querySelector("#publication-detail-body");
-  const bodyFallback = document.querySelector("#publication-detail-body-fallback");
+  const about = document.querySelector("#publication-about");
+  const aboutEyebrow = document.querySelector("#publication-about-eyebrow");
+  const aboutHeading = document.querySelector("#about-publication-title");
+  const publicationThemes = publication.themes || [];
   const cover = document.querySelector("#publication-detail-cover");
   const download = document.querySelector("#publication-detail-download");
 
   if (type) type.textContent = publication.type;
   if (title) title.textContent = publication.title;
   if (description) description.textContent = publication.description;
-  if (body && publication.bodyHtml && publication.bodyHtml !== "<p></p>") {
-    body.innerHTML = publication.bodyHtml;
-    if (bodyFallback) bodyFallback.hidden = true;
+  if (aboutEyebrow) aboutEyebrow.textContent = publication.aboutEyebrow ?? "In this publication";
+  if (aboutHeading) aboutHeading.textContent = publication.aboutHeading ?? "A practical perspective";
+  if (body) {
+    const rawBody = typeof publication.bodyHtml === "string" ? publication.bodyHtml : "";
+    body.innerHTML = /^(?:<p>(?:\s|<br\s*\/?>|\[object Object\])*<\/p>|\[object Object\])*$/i.test(rawBody.trim()) ? "" : rawBody;
+    const hasBody = Boolean(body.textContent.trim() || body.querySelector("img, iframe, video, audio, hr"));
+    if (!hasBody) body.innerHTML = "";
+    body.hidden = !hasBody;
+  }
+  if (about) {
+    about.hidden = !publicationThemes.length && !body?.textContent.trim() && !body?.querySelector("img, iframe, video, audio, hr");
   }
   if (date) date.textContent = publication.date;
   if (pages) pages.textContent = publication.pages;
   if (themes) {
     themes.replaceChildren(
-      ...publication.themes.map((theme) => {
+      ...publicationThemes.map((theme) => {
         const item = document.createElement("li");
         item.textContent = theme;
         return item;

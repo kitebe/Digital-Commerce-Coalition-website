@@ -52,20 +52,22 @@ for (const scenario of [
   { name: "custom project heading", contentKind: "report", body: "<p>Independent report details.</p>", aboutHeading: "About this project", aboutEyebrow: "From our team", visible: true },
   { name: "legacy report without about content", contentKind: "report", body: undefined, visible: false },
   { name: "empty about content", contentKind: "report", body: "  ", visible: false },
-  { name: "press coverage", contentKind: "press", body: undefined, visible: true },
+  { name: "legacy press coverage without a body", contentKind: "press", body: undefined, description: undefined, visible: false },
+  { name: "press coverage with independent details", contentKind: "press", body: "<p>Independent coverage details.</p>", aboutHeading: "What the article covers", visible: true },
 ]) {
   test(`detail rendering: ${scenario.name}`, async ({ page }) => {
-    await page.route("**/reports/test", route => route.fulfill({ contentType: "text/html", body: readFileSync("legacy-html/content-detail.html", "utf8").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "") }));
-    await page.goto("/reports/test");
+    const path = scenario.contentKind === "press" ? "/press/test" : "/reports/test";
+    await page.route(`**${path}`, route => route.fulfill({ contentType: "text/html", body: readFileSync("legacy-html/content-detail.html", "utf8").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "") }));
+    await page.goto(path);
     await page.addStyleTag({ path: "public/publications.css" });
     await page.addScriptTag({ content: `const dccContentItems = ${JSON.stringify([{ slug: "test", title: "Test report", publication: "Example", description: "Hero subheading", ...scenario }])};` });
     await page.addScriptTag({ path: "public/content-detail.js" });
-    await expect(page.locator("#content-detail-description")).toHaveText("Hero subheading");
+    await expect(page.locator("#content-detail-description")).toHaveText("description" in scenario ? "Example featured the Digital Commerce Coalition in this article." : "Hero subheading");
     if (scenario.visible) {
       await expect(page.locator("#content-detail-about")).toBeVisible();
-      await expect(page.locator("#content-detail-about-title")).toHaveText(scenario.contentKind === "press" ? "Coverage details" : scenario.aboutHeading ?? "About this report");
+      await expect(page.locator("#content-detail-about-title")).toHaveText(scenario.aboutHeading ?? (scenario.contentKind === "press" ? "Coverage details" : "About this report"));
       await expect(page.locator("#content-detail-about-eyebrow")).toHaveText(scenario.aboutEyebrow ?? "From the Coalition");
-      await expect(page.locator("#content-detail-body")).toHaveText(scenario.contentKind === "press" ? "Hero subheading" : "Independent report details.");
+      await expect(page.locator("#content-detail-body")).toHaveText(scenario.contentKind === "press" ? "Independent coverage details." : "Independent report details.");
     } else {
       await expect(page.locator("#content-detail-about")).toBeHidden();
       await expect(page.locator("#content-detail-body")).toBeEmpty();

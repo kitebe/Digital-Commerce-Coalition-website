@@ -60,6 +60,10 @@ export type PressCoverage = EditorialWorkflow & {
   date: string;
   title: string;
   url: string;
+  description?: string;
+  body?: string;
+  aboutEyebrow?: string;
+  aboutHeading?: string;
 };
 
 export type Publication = EditorialWorkflow & {
@@ -70,6 +74,8 @@ export type Publication = EditorialWorkflow & {
   shortTitle: string;
   description: string;
   body: string;
+  aboutEyebrow?: string;
+  aboutHeading?: string;
   coverImage: string;
   accent: "cyan" | "lavender" | "violet";
   pdf: string | null;
